@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCATTER DRAW // CHECK-IN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { obsidian: '#0B0D10', surface: '#14181F', borderline: '#262C36', gold: '#F5B700', amber: '#FF9F1C', emeraldstatus: '#10B981' },
+          fontFamily: { display: ['"Barlow Condensed"', 'sans-serif'], sans: ['Inter', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] },
+          borderRadius: { sharp: '4px' }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0B0D10; background-image: radial-gradient(#1D222B 1.2px, transparent 1.2px); background-size: 20px 20px; }
+  </style>
+</head>
+<body class="min-h-screen text-gray-100 font-sans flex items-center justify-center p-4">
+  <div class="w-full max-w-[390px] min-h-[620px] bg-obsidian border border-borderline rounded-sharp flex flex-col overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.85)]">
+    <!-- Top Progress Header -->
+    <div class="p-4 border-b border-borderline bg-obsidian/95">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-5 h-5 rounded-sm bg-gold flex items-center justify-center text-obsidian text-[10px] font-black">◆</div>
+          <span class="font-mono text-[11px] font-bold tracking-wider text-white">SCATTER DRAW // CHECK-IN</span>
+        </div>
+        <span id="step-label" class="font-mono text-[11px] font-bold text-gold">STEP 1 / 4</span>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <div id="bar-1" class="h-1 rounded-full bg-gold transition-colors"></div>
+        <div id="bar-2" class="h-1 rounded-full bg-borderline transition-colors"></div>
+        <div id="bar-3" class="h-1 rounded-full bg-borderline transition-colors"></div>
+        <div id="bar-4" class="h-1 rounded-full bg-borderline transition-colors"></div>
+      </div>
+    </div>
+
+    <!-- STEP 1: ENTER NAME -->
+    <div id="step-1" class="flex-1 p-5 flex flex-col justify-between">
+      <div class="my-auto">
+        <h1 class="font-display font-black text-4xl uppercase tracking-wider text-white">ENTER THE DRAW</h1>
+        <p class="text-xs text-gray-400 mt-1 mb-5">Check in to the local raffle pool from your device in seconds.</p>
+        <div class="bg-surface border border-borderline rounded-sharp p-4">
+          <label class="block font-mono text-[10px] uppercase tracking-wider text-gray-300 mb-2">FULL NAME (OPTIONAL / DISPLAY NAME)</label>
+          <input id="input-name" type="text" placeholder="e.g. Juan Dela Cruz" autocomplete="name"
+            class="w-full bg-obsidian border border-borderline focus:border-gold rounded-sharp px-3 py-2.5 text-sm text-white outline-none transition" />
+          <p id="err-step1" class="hidden text-xs text-red-400 font-mono mt-2"></p>
+          <div class="flex items-start gap-2 mt-3 text-[11px] text-gray-400">
+            <span class="text-gold mt-0.5">◆</span>
+            <span>This name will appear on the main screen during the Scatter draw.</span>
+          </div>
+        </div>
+      </div>
+      <button onclick="goStep2()" class="w-full py-3.5 rounded-sharp bg-gold hover:bg-amber text-obsidian font-mono font-extrabold text-xs uppercase tracking-wider transition">
+        FIND HOSTED RAFFLE →
+      </button>
+    </div>
+
+    <!-- STEP 2: PICK HOSTED RAFFLE PEER -->
+    <div id="step-2" class="hidden flex-1 p-5 flex flex-col justify-between gap-4">
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="font-display font-black text-3xl uppercase tracking-wider text-white">SELECT ACTIVE HOST</h2>
+          <button onclick="probeRoomInput()" class="w-8 h-8 rounded-sharp bg-surface border border-borderline hover:border-gold text-gray-300 hover:text-gold text-xs" title="Refresh">↻</button>
+        </div>
+        <div id="probe-status-line" class="flex items-center gap-1.5 text-[11px] font-mono text-amber mb-3">
+          <span class="w-2 h-2 rounded-full bg-amber animate-pulse"></span>
+          <span>Ready to ping host peer...</span>
+        </div>
+
+        <div class="flex gap-1.5 mb-4">
+          <input id="input-room-search" type="text" value="CITS-MAIN-STAGE-94" placeholder="HOST ROOM ID"
+            class="flex-1 bg-surface border border-borderline focus:border-gold rounded-sharp px-3 py-2 font-mono text-xs uppercase text-white outline-none" />
+          <button onclick="probeRoomInput()" class="px-3 py-2 rounded-sharp bg-gold/15 border border-gold/50 hover:bg-gold hover:text-obsidian text-gold font-mono font-bold text-[11px] uppercase transition shrink-0">
+            PING HOST
+          </button>
+        </div>
+
+        <div class="font-mono text-[10px] uppercase text-gray-400 mb-2">HOSTED RAFFLE PEERS</div>
+        <div id="peers-list" class="space-y-2.5"></div>
+      </div>
+
+      <div class="space-y-2">
+        <button id="btn-join-peer" onclick="goStep3()" disabled
+          class="w-full py-3.5 rounded-sharp bg-gold hover:bg-amber disabled:opacity-40 disabled:cursor-not-allowed text-obsidian font-mono font-extrabold text-xs uppercase tracking-wider transition">
+          JOIN SELECTED PEER
+        </button>
+        <button onclick="setStep(1)" class="w-full py-1.5 text-xs font-mono text-gray-400 hover:text-white">← Back</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: ENTER HOST ACCESS CODE -->
+    <div id="step-3" class="hidden flex-1 p-5 flex flex-col justify-between">
+      <div class="my-auto">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sharp bg-surface border border-borderline font-mono text-[10px] text-gray-300 mb-3">
+          <span class="w-1.5 h-1.5 rounded-full bg-emeraldstatus"></span>
+          <span>Connecting to: <strong id="connecting-host-name" class="text-white"></strong></span>
+        </div>
+        <h2 class="font-display font-black text-3xl uppercase tracking-wider text-white">ENTER HOST CODE</h2>
+        <p class="text-xs text-gray-400 mt-1 mb-4">Ask the event host or check the main screen for the 6-character security code.</p>
+        <div class="bg-surface border border-borderline rounded-sharp p-4">
+          <div class="flex items-center justify-between gap-1">
+            <input type="text" maxlength="1" class="code-box w-10 h-12 bg-obsidian border border-gold/60 focus:border-gold rounded-sharp text-center font-mono font-bold text-lg uppercase text-gold outline-none" />
+            <input type="text" maxlength="1" class="code-box w-10 h-12 bg-obsidian border border-gold/60 focus:border-gold rounded-sharp text-center font-mono font-bold text-lg uppercase text-gold outline-none" />
+            <input type="text" maxlength="1" class="code-box w-10 h-12 bg-obsidian border border-gold/60 focus:border-gold rounded-sharp text-center font-mono font-bold text-lg uppercase text-gold outline-none" />
+            <span class="font-mono text-gray-500 font-bold">-</span>
+            <input type="text" maxlength="1" class="code-box w-10 h-12 bg-obsidian border border-gold/60 focus:border-gold rounded-sharp text-center font-mono font-bold text-lg uppercase text-gold outline-none" />
+            <input type="text" maxlength="1" class="code-box w-10 h-12 bg-obsidian border border-gold/60 focus:border-gold rounded-sharp text-center font-mono font-bold text-lg uppercase text-gold outline-none" />
+            <input type="text" maxlength="1" class="code-box w-10 h-12 bg-obsidian border border-gold/60 focus:border-gold rounded-sharp text-center font-mono font-bold text-lg uppercase text-gold outline-none" />
+          </div>
+          <div class="font-mono text-[10px] text-gray-400 mt-2.5 text-center">6-character code • Case-insensitive • Paste supported</div>
+          <p id="err-code" class="hidden text-xs font-mono text-red-400 mt-3 bg-red-500/10 border border-red-500/30 rounded-sharp px-2.5 py-2"></p>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <button id="btn-verify" onclick="verifyAndRegister()" class="w-full py-3.5 rounded-sharp bg-gold hover:bg-amber disabled:opacity-50 text-obsidian font-mono font-extrabold text-xs uppercase tracking-wider transition">
+          🛡 VERIFY &amp; REGISTER
+        </button>
+        <button onclick="setStep(2)" class="w-full py-1.5 text-xs font-mono text-gray-400 hover:text-white">← Back</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: CONFIRMED ENTRY TICKET -->
+    <div id="step-4" class="hidden flex-1 p-5 flex flex-col justify-between">
+      <div class="my-auto space-y-4">
+        <div class="bg-surface border-2 border-gold rounded-sharp p-5 text-center">
+          <div class="w-11 h-11 rounded-full bg-emeraldstatus text-obsidian font-black text-2xl flex items-center justify-center mx-auto mb-3 shadow-[0_0_18px_rgba(16,185,129,0.5)]">✓</div>
+          <h2 class="font-display font-black text-3xl uppercase tracking-wider text-gold">YOU'RE ON THE LIST!</h2>
+          <div class="font-mono text-[10px] uppercase tracking-widest text-gray-400 mb-4">CONFIRMED DIGITAL ENTRY STUB</div>
+          <div class="space-y-2 text-left border-t border-borderline pt-3 font-mono text-xs">
+            <div class="flex justify-between gap-2"><span class="text-gray-500">REGISTERED NAME</span><span id="stub-name" class="text-white font-bold text-right truncate"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-500">HOST PEER</span><span id="stub-host" class="text-gray-200"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-500">STATUS</span><span class="text-emeraldstatus font-bold">● Saved Locally on Host</span></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-500">ENTRY ID &amp; TIME</span><span id="stub-id" class="text-gold font-bold"></span></div>
+          </div>
+        </div>
+        <div class="bg-surface border border-borderline rounded-sharp p-3.5 text-xs text-gray-300 flex items-start gap-2.5 leading-relaxed">
+          <span class="text-gold shrink-0 mt-0.5">✓</span>
+          <span>Registration complete. You can safely close this website now and watch the main screen for the Scatter draw.</span>
+        </div>
+      </div>
+      <button onclick="resetFlow()" class="w-full py-2.5 rounded-sharp bg-surface border border-borderline hover:border-gold text-gray-300 hover:text-gold font-mono text-xs uppercase tracking-wider transition">
+        REGISTER ANOTHER DEVICE / DONE
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const PEER_CFG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
+    const RECENT_KEY = 'scatter_draw_recent_hosts_v1';
+    const bc = 'BroadcastChannel' in window ? new BroadcastChannel('scatter_draw_local_channel') : null;
+
+    let userName = '';
+    let selectedHost = null; // { roomName, peerId, entryCount, online }
+    let discoveredHosts = new Map();
+    let clientPeer = null;
+
+    function sanitizePeerId(room) {
+      const c = (room || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+      return 'scatterdraw-' + (c || 'host');
+    }
+
+    function getRecentHosts() {
+      try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function saveRecentHost(room) {
+      const list = getRecentHosts().filter(r => r !== room);
+      list.unshift(room);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 5))); } catch (e) {}
+    }
+
+    function setStep(n) {
+      [1, 2, 3, 4].forEach(i => {
+        document.getElementById('step-' + i).classList.toggle('hidden', i !== n);
+        document.getElementById('bar-' + i).className = i <= n ? 'h-1 rounded-full bg-gold transition-colors' : 'h-1 rounded-full bg-borderline transition-colors';
+      });
+      const lbl = document.getElementById('step-label');
+      lbl.textContent = 'STEP ' + n + ' / 4';
+      lbl.className = n === 4 ? 'font-mono text-[11px] font-bold text-emeraldstatus' : 'font-mono text-[11px] font-bold text-gold';
+    }
+
+    function goStep2() {
+      const val = document.getElementById('input-name').value.trim();
+      const err = document.getElementById('err-step1');
+      if (!val) { err.textContent = 'Please enter your name to continue.'; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden');
+      userName = val;
+      setStep(2);
+      probeRoomInput();
+    }
+
+    function ensureClientPeer() {
+      return new Promise((resolve, reject) => {
+        if (typeof Peer === 'undefined') return reject(new Error('PeerJS not loaded'));
+        if (clientPeer && !clientPeer.destroyed && clientPeer.open) return resolve(clientPeer);
+        if (clientPeer) { try { clientPeer.destroy(); } catch (e) {} }
+        const p = new Peer(PEER_CFG);
+        const t = setTimeout(() => reject(new Error('Signaling timeout')), 7000);
+        p.on('open', () => { clearTimeout(t); clientPeer = p; resolve(p); });
+        p.on('error', (err) => { clearTimeout(t); reject(err); });
+      });
+    }
+
+    function setProbeStatus(text, tone) {
+      const el = document.getElementById('probe-status-line');
+      const color = tone === 'emerald' ? 'text-emeraldstatus' : tone === 'red' ? 'text-red-400' : 'text-amber';
+      const dot = tone === 'emerald' ? 'bg-emeraldstatus' : tone === 'red' ? 'bg-red-400' : 'bg-amber animate-pulse';
+      el.className = 'flex items-center gap-1.5 text-[11px] font-mono mb-3 ' + color;
+      el.innerHTML = '<span class="w-2 h-2 rounded-full ' + dot + '"></span><span>' + text + '</span>';
+    }
+
+    async function probeRoomInput() {
+      const raw = (document.getElementById('input-room-search').value || '').trim().toUpperCase();
+      if (!raw) return;
+      const targetPeerId = sanitizePeerId(raw);
+      setProbeStatus('Pinging host "' + raw + '" over WebRTC...', 'amber');
+
+      // Also check same-browser BroadcastChannel fallback
+      if (bc) {
+        const reqId = Date.now();
+        const onBc = (ev) => {
+          if (ev.data && ev.data.type === 'HOST_INFO' && ev.data.reqId === reqId) {
+            bc.removeEventListener('message', onBc);
+            discoveredHosts.set(ev.data.roomName, { roomName: ev.data.roomName, peerId: targetPeerId, entryCount: ev.data.entryCount, online: true, viaBC: true });
+            selectHost(ev.data.roomName);
+            setProbeStatus('Host online (Local Channel)', 'emerald');
+          }
+        };
+        bc.addEventListener('message', onBc);
+        bc.postMessage({ type: 'PROBE', reqId });
+        setTimeout(() => bc.removeEventListener('message', onBc), 1500);
+      }
+
+      try {
+        const peer = await ensureClientPeer();
+        await new Promise((resolve) => {
+          let settled = false;
+          const conn = peer.connect(targetPeerId, { reliable: true });
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              try { conn.close(); } catch (e) {}
+              if (!discoveredHosts.has(raw) || !discoveredHosts.get(raw).online) {
+                discoveredHosts.set(raw, { roomName: raw, peerId: targetPeerId, entryCount: 0, online: false });
+                setProbeStatus('Host "' + raw + '" not found or offline. Retry?', 'red');
+                renderPeersList();
+              }
+              resolve();
+            }
+          }, 5500);
+
+          conn.on('open', () => conn.send({ type: 'PROBE' }));
+          conn.on('data', (data) => {
+            if (!settled && data && data.type === 'HOST_INFO') {
+              settled = true;
+              clearTimeout(timer);
+              discoveredHosts.set(data.roomName, { roomName: data.roomName, peerId: targetPeerId, entryCount: data.entryCount, online: true });
+              saveRecentHost(data.roomName);
+              selectHost(data.roomName);
+              setProbeStatus('Connected to live host peer!', 'emerald');
+              setTimeout(() => { try { conn.close(); } catch (e) {} }, 300);
+              resolve();
+            }
+          });
+          conn.on('error', () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              discoveredHosts.set(raw, { roomName: raw, peerId: targetPeerId, entryCount: 0, online: false });
+              setProbeStatus('Host "' + raw + '" unreachable.', 'red');
+              renderPeersList();
+              resolve();
+            }
+          });
+        });
+      } catch (e) {
+        if (!discoveredHosts.has(raw) || !discoveredHosts.get(raw).online) {
+          discoveredHosts.set(raw, { roomName: raw, peerId: targetPeerId, entryCount: 0, online: false });
+          setProbeStatus('Unable to reach WebRTC signaling server.', 'red');
+          renderPeersList();
+        }
+      }
+    }
+
+    function selectHost(roomName) {
+      const h = discoveredHosts.get(roomName);
+      if (h && h.online) {
+        selectedHost = h;
+        document.getElementById('btn-join-peer').disabled = false;
+      }
+      renderPeersList();
+    }
+
+    function renderPeersList() {
+      const listEl = document.getElementById('peers-list');
+      const entries = Array.from(discoveredHosts.values());
+      if (!entries.length) {
+        listEl.innerHTML = '<div class="p-4 rounded-sharp bg-surface border border-borderline text-center font-mono text-xs text-gray-500">Enter Host Room ID above and tap PING HOST.</div>';
+        return;
+      }
+      listEl.innerHTML = entries.map(h => {
+        const isSel = selectedHost && selectedHost.roomName === h.roomName;
+        if (h.online) {
+          return '<div onclick="selectHost(\'' + h.roomName.replace(/'/g, "\\'") + '\')" class="cursor-pointer p-3.5 rounded-sharp bg-surface border-2 ' + (isSel ? 'border-gold' : 'border-borderline hover:border-gray-500') + ' flex items-center justify-between transition">' +
+            '<div><div class="flex items-center gap-2"><span class="font-mono font-bold text-xs text-white">' + h.roomName + '</span>' +
+            (isSel ? '<span class="px-1.5 py-0.5 rounded-sm bg-gold text-obsidian font-mono text-[9px] font-extrabold">SELECTED</span>' : '') +
+            '</div><div class="flex items-center gap-1.5 mt-1 font-mono text-[11px] text-emeraldstatus"><span class="w-1.5 h-1.5 rounded-full bg-emeraldstatus"></span><span>Open • ' + h.entryCount + ' joined</span></div></div><span class="text-gold text-sm">🔒</span></div>';
+        }
+        return '<div class="p-3.5 rounded-sharp bg-surface/60 border border-red-500/30 flex items-center justify-between">' +
+          '<div><div class="font-mono font-bold text-xs text-gray-300">' + h.roomName + '</div><div class="font-mono text-[11px] text-red-400 mt-1">● Offline / Not Found</div></div>' +
+          '<button onclick="probeRoomInput()" class="px-2.5 py-1 rounded-sharp bg-obsidian border border-borderline text-[10px] font-mono text-gold uppercase">RETRY</button></div>';
+      }).join('');
+    }
+
+    function goStep3() {
+      if (!selectedHost) return;
+      document.getElementById('connecting-host-name').textContent = selectedHost.roomName;
+      document.getElementById('err-code').classList.add('hidden');
+      setStep(3);
+      const firstEmpty = Array.from(document.querySelectorAll('.code-box')).find(b => !b.value) || document.querySelector('.code-box');
+      if (firstEmpty) firstEmpty.focus();
+    }
+
+    async function verifyAndRegister() {
+      const code = Array.from(document.querySelectorAll('.code-box')).map(b => b.value.trim()).join('').toUpperCase();
+      const errEl = document.getElementById('err-code');
+      const btn = document.getElementById('btn-verify');
+      if (code.length < 6) {
+        errEl.textContent = 'Please enter all 6 characters of the Host Code.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'CONNECTING TO HOST...';
+
+      const handleReply = (res) => {
+        btn.disabled = false;
+        btn.textContent = '🛡 VERIFY & REGISTER';
+        if (res && (res.type === 'REGISTERED' || res.ok)) {
+          document.getElementById('stub-name').textContent = (res.name || userName).toUpperCase();
+          document.getElementById('stub-host').textContent = res.roomName || selectedHost.roomName;
+          document.getElementById('stub-id').textContent = res.entryId + ' • ' + res.time;
+          setStep(4);
+          // Destroy client peer after 800ms so host never accumulates idle sockets
+          setTimeout(() => { if (clientPeer) { try { clientPeer.destroy(); } catch (e) {} clientPeer = null; } }, 800);
+        } else {
+          errEl.textContent = (res && (res.message || res.error)) || 'Registration rejected by host.';
+          errEl.classList.remove('hidden');
+        }
+      };
+
+      if (selectedHost.viaBC && bc) {
+        const reqId = Date.now();
+        const onBc = (ev) => {
+          if (ev.data && ev.data.reqId === reqId) {
+            bc.removeEventListener('message', onBc);
+            handleReply(ev.data);
+          }
+        };
+        bc.addEventListener('message', onBc);
+        bc.postMessage({ type: 'REGISTER', reqId, name: userName, code });
+        return;
+      }
+
+      try {
+        const peer = await ensureClientPeer();
+        let settled = false;
+        const conn = peer.connect(selectedHost.peerId, { reliable: true });
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            try { conn.close(); } catch (e) {}
+            handleReply({ ok: false, message: 'Connection timed out. Ensure host laptop is open.' });
+          }
+        }, 7000);
+
+        conn.on('open', () => conn.send({ type: 'REGISTER', name: userName, code }));
+        conn.on('data', (data) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            handleReply(data);
+            setTimeout(() => { try { conn.close(); } catch (e) {} }, 400);
+          }
+        });
+        conn.on('error', () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            handleReply({ ok: false, message: 'Could not reach host peer. Try again.' });
+          }
+        });
+      } catch (e) {
+        handleReply({ ok: false, message: 'WebRTC connection failed. Check internet connection.' });
+      }
+    }
+
+    function resetFlow() {
+      document.getElementById('input-name').value = '';
+      document.querySelectorAll('.code-box').forEach(b => b.value = '');
+      userName = '';
+      setStep(1);
+    }
+
+    // Init 6-box code input (auto-advance, backspace, paste)
+    const boxes = Array.from(document.querySelectorAll('.code-box'));
+    boxes.forEach((box, idx) => {
+      box.addEventListener('input', () => {
+        box.value = box.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 1);
+        if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && idx > 0) boxes[idx - 1].focus();
+        if (e.key === 'Enter') verifyAndRegister();
+      });
+      box.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const pasted = (e.clipboardData.getData('text') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        pasted.split('').forEach((ch, i) => { if (boxes[i]) boxes[i].value = ch; });
+        const nextIdx = Math.min(pasted.length, boxes.length - 1);
+        boxes[nextIdx].focus();
+      });
+    });
+
+    // Support URL params ?host=ROOM_NAME (and optional ?code=XXXXXX)
+    (function initFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const qHost = params.get('host');
+      const qCode = params.get('code');
+      if (qHost) document.getElementById('input-room-search').value = qHost.toUpperCase();
+      if (qCode) {
+        const clean = qCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        clean.split('').forEach((ch, i) => { if (boxes[i]) boxes[i].value = ch; });
+      }
+    })();
+  </script>
+</body>
+</html>
